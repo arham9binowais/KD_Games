@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=yes, viewport-fit=cover">
+  <title>Killer Detective · Secret Role Assigner</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      background: #0b1120;
+      font-family: 'Inter', system-ui, sans-serif;
+      margin: 0;
+      padding: 0;
+    }
+
+    .game-card {
+      background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+      border: 1px solid rgba(59, 130, 246, 0.3);
+      transition: all 0.35s ease-out;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .game-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: -100%;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(59, 130, 246, 0.2), transparent);
+      transition: left 0.5s ease;
+    }
+
+    .game-card:hover::before {
+      left: 100%;
+    }
+
+    .game-card:hover {
+      transform: scale(1.03) translateY(-5px);
+      border-color: #3b82f6;
+      box-shadow: 0 0 30px rgba(59, 130, 246, 0.4), 0 20px 30px -10px rgba(0, 0, 0, 0.6);
+    }
+
+    .game-card:active {
+      transform: scale(0.98) translateY(2px);
+    }
+
+    .reveal-card {
+      background: linear-gradient(145deg, #1a1f35 0%, #0f1525 50%, #1a1f35 100%);
+      border: 2px solid rgba(99, 102, 241, 0.3);
+      border-radius: 24px;
+      position: relative;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+
+    #role-inputs::-webkit-scrollbar,
+    .custom-scroll::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    #role-inputs::-webkit-scrollbar-thumb,
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 10px;
+    }
+
+    .bg-killer {
+      background-color: #b91c1c;
+      color: white;
+    }
+
+    .bg-mayor {
+      background-color: #2daee6;
+      color: #0f172a;
+    }
+
+    .bg-detective {
+      background-color: #1e3a8a;
+      color: white;
+    }
+
+    .bg-people {
+      background-color: #84d5fa;
+      color: #0f172a;
+    }
+
+    .bg-jester {
+      background-color: #4b5563;
+      color: white;
+    }
+
+    .bg-joker {
+      background-color: #6b21a8;
+      color: white;
+    }
+
+    .bg-thief {
+      background-color: #00b3ff;
+      color: #0f172a;
+    }
+
+    .bg-police {
+      background-color: #056e8b;
+      color: white;
+    }
+
+    .bg-judge {
+      background-color: #7e22ce;
+      color: white;
+    }
+
+    .card-dull-killer {
+      filter: brightness(50%);
+      background-color: #7f1d1d;
+      color: #e5e7eb;
+    }
+
+    .card-dull-mayor {
+      filter: brightness(50%);
+      background-color: #1e5a8a;
+      color: #e5e7eb;
+    }
+
+    .card-dull-detective {
+      filter: brightness(50%);
+      background-color: #1e3a5f;
+      color: #cbd5e1;
+    }
+
+    .card-dull-people {
+      filter: brightness(50%);
+      background-color: #4a8fbf;
+      color: #e5e7eb;
+    }
+
+    .card-dull-jester {
+      filter: brightness(50%);
+      background-color: #374151;
+      color: #e5e7eb;
+    }
+
+    .card-dull-joker {
+      filter: brightness(50%);
+      background-color: #4c1d95;
+      color: #d1d5db;
+    }
+
+    .card-dull-thief {
+      filter: brightness(50%);
+      background-color: #155e75;
+      color: #e5e7eb;
+    }
+
+    .card-dull-police {
+      filter: brightness(50%);
+      background-color: #164e63;
+      color: #cbd5e1;
+    }
+
+    .card-dull-judge {
+      filter: brightness(50%);
+      background-color: #581c87;
+      color: #e5e7eb;
+    }
+
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 24px;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: #1f2937;
+      transition: .3s;
+      border-radius: 24px;
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 18px;
+      width: 18px;
+      left: 3px;
+      bottom: 3px;
+      background-color: white;
+      transition: .3s;
+      border-radius: 50%;
+    }
+
+    input:checked+.slider {
+      background-color: #6366f1;
+    }
+
+    input:checked+.slider:before {
+      transform: translateX(20px);
+    }
+
+    input:indeterminate+.slider {
+      background-color: #6366f1;
+      opacity: 0.6;
+    }
+
+    input:indeterminate+.slider:before {
+      transform: translateX(10px);
+    }
+
+    @keyframes heartbeat {
+      0% {
+        transform: scale(1);
+      }
+
+      14% {
+        transform: scale(1.3);
+      }
+
+      28% {
+        transform: scale(1);
+      }
+
+      42% {
+        transform: scale(1.3);
+      }
+
+      70% {
+        transform: scale(1);
+      }
+    }
+
+    .animate-heartbeat {
+      animation: heartbeat 1.4s infinite;
+    }
+
+    @keyframes btnPop {
+      0% {
+        transform: scale(1);
+      }
+
+      30% {
+        transform: scale(0.94);
+      }
+
+      60% {
+        transform: scale(1.03);
+      }
+
+      100% {
+        transform: scale(1);
+      }
+    }
+
+    .btn-animate {
+      animation: btnPop 0.35s ease-out;
+    }
+
+    .timer-select-btn {
+      background: #1e293b;
+      border: 2px solid #334155;
+      transition: 0.2s;
+    }
+
+    .timer-select-btn.active {
+      border-color: #6366f1;
+      background: #312e81;
+      color: white;
+    }
+
+    .disabled-btn {
+      opacity: 0.4;
+      pointer-events: none;
+      filter: grayscale(0.6);
+    }
+
+    button {
+      transition: all 0.2s ease;
+      touch-action: manipulation;
+      cursor: pointer;
+    }
+
+    button:active {
+      transform: scale(0.96);
+    }
+
+    .feature-item,
+    .special-rule-item {
+      animation: fadeIn 0.3s ease-out;
+    }
+
+    @keyframes fadeIn {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+
+    .pair-config {
+      background: #111827;
+      border: 1px solid #1f2937;
+      border-radius: 12px;
+      padding: 12px;
+      margin-top: 8px;
+    }
+
+    .pair-config select {
+      background: #1e293b;
+      color: white;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 12px;
+      width: 100%;
+      font-size: 0.85rem;
+    }
+
+    .pair-config select:focus {
+      outline: none;
+      border-color: #6366f1;
+    }
+
+    .role-section {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 16px;
+      padding: 14px;
+      width: 100%;
+      text-align: left;
+    }
+
+    .role-section-title {
+      font-size: 0.65rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      margin-bottom: 6px;
+      opacity: 0.6;
+    }
+
+    .player-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+      background: #22c55e;
+    }
+
+    @keyframes shake {
+
+      0%,
+      100% {
+        transform: translateX(0);
+      }
+
+      25% {
+        transform: translateX(-6px);
+      }
+
+      50% {
+        transform: translateX(6px);
+      }
+
+      75% {
+        transform: translateX(-6px);
+      }
+    }
+
+    .shake {
+      animation: shake 0.4s ease-in-out;
+    }
+
+    .modal-backdrop {
+      backdrop-filter: blur(12px);
+      background: rgba(0, 0, 0, 0.85);
+    }
+  </style>
+</head>
+
+<body class="bg-[#0b1120] min-h-screen flex flex-col items-center justify-start p-3 sm:p-6">
+  <div id="app" class="w-full max-w-lg mx-auto flex flex-col gap-5">
+
+    <!-- HOME SCREEN -->
+    <div id="home-screen" class="flex flex-col items-center justify-center min-h-[90vh]">
+      <div class="text-center mb-8">
+        <h1 class="text-6xl sm:text-7xl font-black text-white tracking-tighter">KILLER</h1>
+        <h2 class="text-4xl sm:text-5xl font-black text-indigo-400 -mt-2">DETECTIVE</h2>
+        <p class="text-slate-500 text-sm mt-4 uppercase tracking-[0.2em]">Secret Role Assigner</p>
+      </div>
+      <div id="game-launch-card"
+        class="game-card w-full max-w-sm p-8 rounded-3xl cursor-pointer flex flex-col items-center gap-5">
+        <div
+          class="w-24 h-24 rounded-2xl bg-gradient-to-br from-red-600 to-indigo-700 flex items-center justify-center text-5xl shadow-xl">
+          🎭</div>
+        <div class="text-center"><span class="text-white font-black text-xl">MAFIA ROLE ASSIGNER</span>
+          <p class="text-slate-500 text-xs mt-2">Tap to start distributing roles</p>
+        </div>
+        <div class="flex gap-2 flex-wrap justify-center"><span
+            class="px-3 py-1.5 text-xs rounded-full bg-red-900/50 text-red-300 border border-red-700/30">🔪
+            Killers</span><span
+            class="px-3 py-1.5 text-xs rounded-full bg-blue-900/50 text-blue-300 border border-blue-700/30">🏘️
+            Town</span><span
+            class="px-3 py-1.5 text-xs rounded-full bg-purple-900/50 text-purple-300 border border-purple-700/30">⚖️
+            Neutral</span></div>
+        <div
+          class="w-full bg-indigo-600/20 text-indigo-300 text-xs font-bold py-3 rounded-xl text-center border border-indigo-500/20">
+          🔒 SECURE ROLE ASSIGNMENT</div>
+      </div>
+      <p class="text-slate-700 text-[10px] mt-6 uppercase tracking-widest">pass device to each player</p>
+    </div>
+
+    <!-- GAME CONTAINER -->
+    <div id="game-container" class="hidden w-full">
+      <header class="text-center mb-5">
+        <h1 class="text-2xl font-black text-white">🎭 Role Assigner</h1>
+        <p class="text-slate-500 text-xs">Securely distribute game roles</p>
+      </header>
+
+      <!-- SETUP SCREEN -->
+      <div id="setup-screen" class="space-y-4">
+        <div class="bg-slate-900/80 rounded-2xl border border-slate-800 p-5 space-y-4">
+          <div class="flex justify-between items-center flex-wrap gap-2">
+            <h2 class="text-xs font-bold text-slate-500 uppercase">Team Visibility & Special</h2>
+            <div class="flex gap-2 flex-wrap">
+              <button onclick="window.toggleFeatureModal(true)"
+                class="text-xs bg-orange-900/40 text-orange-300 px-3 py-1.5 rounded-full hover:bg-orange-900/60 transition border border-orange-700/30">+
+                Add Feature</button>
+              <button onclick="window.toggleSpecialModal(true)"
+                class="text-xs bg-green-900/40 text-green-300 px-3 py-1.5 rounded-full hover:bg-green-900/60 transition border border-green-700/30">+
+                Add Special</button>
+            </div>
+          </div>
+          <div class="flex justify-between items-center"><span class="text-sm font-semibold text-slate-300">Killers know
+              each other</span><label class="switch"><input type="checkbox" id="toggle-killers"><span
+                class="slider"></span></label></div>
+          <div class="flex justify-between items-center border-t border-slate-800 pt-2"><span
+              class="text-sm font-semibold text-slate-300">Detectives know each other</span><label class="switch"><input
+                type="checkbox" id="toggle-detectives"><span class="slider"></span></label></div>
+          <div class="flex justify-between items-center border-t border-slate-800 pt-2"><span
+              class="text-sm font-semibold text-slate-300">Joker & Jester know each other</span><label
+              class="switch"><input type="checkbox" id="toggle-jokers"><span class="slider"></span></label></div>
+          <div id="special-rules-container"></div>
+          <div id="features-container"></div>
+          <div class="border-t border-slate-800 pt-2">
+            <div class="flex justify-between items-center">
+              <div><span class="text-sm font-semibold text-slate-300">Enable Lovers</span><span
+                  class="text-[10px] text-slate-600 block">2 random die together</span></div><label
+                class="switch"><input type="checkbox" id="toggle-lovers"
+                  onchange="document.getElementById('lover-extra-option').classList.toggle('hidden',!this.checked)"><span
+                  class="slider"></span></label>
+            </div>
+          </div>
+          <div id="lover-extra-option" class="hidden flex justify-between items-center pl-4 pt-2"><span
+              class="text-xs text-slate-400 italic">Lovers know each other's roles</span><label class="switch"><input
+                type="checkbox" id="toggle-lovers-reveal"><span class="slider"></span></label></div>
+        </div>
+        <div class="bg-slate-900/80 rounded-2xl border border-slate-800 p-5">
+          <div class="flex justify-between items-center mb-4 pb-2 border-b border-slate-800">
+            <h2 class="text-lg font-bold text-white">Role Counts</h2><button onclick="window.toggleCustomModal(true)"
+              class="text-xs bg-indigo-900/40 text-indigo-300 px-3 py-1.5 rounded-full hover:bg-indigo-900/60 transition border border-indigo-700/30">+
+              Add Custom</button>
+          </div>
+          <div id="role-inputs" class="space-y-3 max-h-[40vh] overflow-y-auto pr-1 custom-scroll"></div>
+          <button onclick="window.assignRoles()" id="start-assignment-btn"
+            class="w-full mt-6 bg-indigo-600 text-white py-4 rounded-xl font-bold text-lg hover:bg-indigo-700 transition shadow-lg btn-animate">🎯
+            Start Assignment</button>
+        </div>
+      </div>
+
+      <!-- ASSIGN SCREEN -->
+      <div id="assign-screen" class="hidden">
+        <div class="text-center mb-4">
+          <div
+            class="inline-flex items-center gap-3 px-5 py-2 bg-slate-900/90 text-white rounded-full text-sm font-bold border border-slate-700">
+            <span class="player-dot"></span>Player <span id="current-player-num">1</span><span
+              class="text-slate-600">/</span><span id="total-players-num">0</span></div>
+        </div>
+        <div id="role-card" class="reveal-card w-full cursor-pointer transition-all duration-500 mb-6"
+          onclick="window.handleCardClick()" style="min-height:520px;">
+          <div id="card-front" class="w-full flex flex-col items-center justify-center p-10 text-center"
+            style="min-height:520px;">
+            <div class="text-8xl mb-4 opacity-5 font-black select-none">?</div>
+            <p class="text-xl font-black uppercase mb-1 text-slate-300 tracking-wider">Tap to Reveal</p>
+            <p class="text-slate-600 text-sm mt-3">Held by Player <span
+                class="player-num-text font-bold text-slate-400">1</span></p>
+            <div class="mt-8 flex gap-1"><span class="w-2 h-2 rounded-full bg-slate-700 animate-pulse"></span><span
+                class="w-2 h-2 rounded-full bg-slate-700 animate-pulse" style="animation-delay:0.2s"></span><span
+                class="w-2 h-2 rounded-full bg-slate-700 animate-pulse" style="animation-delay:0.4s"></span></div>
+          </div>
+          <div id="card-back" class="hidden w-full flex flex-col items-center p-6 pt-8 text-center text-white"
+            style="min-height:520px;">
+            <div id="lover-icon" class="hidden mb-2"><svg class="w-12 h-12 text-pink-400 animate-heartbeat"
+                fill="currentColor" viewBox="0 0 24 24">
+                <path
+                  d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" />
+              </svg></div>
+            <h2 id="role-name" class="text-4xl sm:text-5xl font-black tracking-tight mb-3">ROLE</h2>
+            <div class="w-20 h-0.5 bg-gradient-to-r from-transparent via-white/30 to-transparent mb-4 rounded-full">
+            </div>
+            <div id="role-desc" class="text-base font-medium text-slate-300 mb-5 px-4">Description</div>
+            <div id="lover-info" class="hidden role-section border-pink-500/20 w-full mb-3">
+              <p class="role-section-title text-pink-300">💕 Lover Bond</p>
+              <p id="lover-text" class="text-sm font-bold text-pink-200"></p>
+              <p id="lover-condition" class="text-xs text-pink-400/60 mt-2 leading-relaxed"></p>
+            </div>
+            <div id="feature-bond-info" class="hidden role-section border-orange-500/20 w-full mb-3">
+              <p id="feature-bond-label" class="role-section-title text-orange-300">🔗 Feature Bond</p>
+              <p id="feature-bond-text" class="text-sm font-bold text-orange-200"></p>
+              <p id="feature-bond-condition" class="text-xs text-orange-400/60 mt-2 leading-relaxed"></p>
+            </div>
+            <div id="team-info" class="hidden role-section w-full mb-3">
+              <p class="role-section-title text-blue-300">👥 Team Members</p>
+              <p id="teammate-list" class="text-sm font-bold text-blue-200"></p>
+            </div>
+            <div id="special-team-info" class="hidden role-section w-full mb-3">
+              <p class="role-section-title text-green-300">👁️ Special Vision</p>
+              <p id="special-teammate-list" class="text-sm font-bold text-green-200"></p>
+            </div>
+            <div class="h-4"></div>
+          </div>
+        </div>
+        <button id="next-btn" onclick="window.nextPlayer()"
+          class="hidden w-full bg-white text-slate-950 py-4 rounded-xl font-black text-lg hover:bg-slate-200 transition shadow-lg btn-animate">I'VE
+          SEEN IT — NEXT PLAYER →</button>
+      </div>
+
+      <!-- FINISH SCREEN -->
+      <div id="finish-screen" class="hidden space-y-4">
+        <div class="bg-slate-900/90 p-8 rounded-3xl border border-slate-800 text-center">
+          <div
+            class="w-16 h-16 bg-green-900/40 text-green-400 rounded-full flex items-center justify-center text-3xl mx-auto mb-4 border border-green-700/30">
+            ✓</div>
+          <h2 class="text-2xl font-black text-white mb-2">All Roles Assigned</h2>
+          <div id="game-status-message" class="text-slate-400 mb-4 text-sm font-bold">Game in progress...</div>
+          <div id="eliminated-list-container" class="mb-6 text-left"></div>
+          <div class="grid gap-3">
+            <button onclick="window.backToSetup()"
+              class="w-full bg-slate-800 text-white py-4 rounded-xl font-bold hover:bg-slate-700 transition">🏠 Back to
+              Setup</button>
+            <button id="veto-action-btn" onclick="window.startVetoPassPhase()"
+              class="w-full bg-purple-700 text-white py-4 rounded-xl font-black hover:bg-purple-600 transition">🗳️
+              ESTABLISH VETO</button>
+            <button id="arrest-action-btn" onclick="window.startDetectiveArrestPhase()"
+              class="w-full bg-yellow-700 text-white py-4 rounded-xl font-black hover:bg-yellow-600 transition">🔍
+              DETECTIVE ARREST</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- VETO SCREENS -->
+      <div id="veto-voting-screen" class="hidden">
+        <div class="bg-slate-900 rounded-3xl border border-slate-800 p-6 text-center">
+          <div class="bg-purple-900/30 text-purple-300 py-2 rounded-full text-sm font-bold mb-4">Veto Vote</div>
+          <h2 class="text-xl font-black text-white mb-4">Give device to Player <span id="veto-pass-player">1</span></h2>
+          <button onclick="window.playerReceivedForVeto()"
+            class="w-full bg-yellow-600 text-white py-4 rounded-xl font-black btn-animate text-lg">📱 I AM HERE</button>
+        </div>
+      </div>
+      <div id="veto-options-screen" class="hidden">
+        <div class="text-center mb-4">
+          <div class="bg-purple-900/30 text-purple-300 py-2 rounded-full text-sm font-bold mb-4">Veto Vote · Player
+            <span id="veto-options-player">1</span></div>
+          <h2 class="text-xl font-black text-white mb-2">VOTE FOR VETO</h2>
+        </div>
+        <div id="veto-options-container" class="flex flex-col gap-3"></div>
+      </div>
+      <div id="judge-enforced-screen" class="hidden">
+        <div class="bg-slate-900 p-10 rounded-3xl border border-purple-500/50 text-center">
+          <div class="text-7xl mb-4">⚖️✨</div>
+          <h2 class="text-2xl font-black text-purple-400 mb-2">JUDGE ENFORCED VETO</h2>
+          <p class="text-slate-300 mb-8">The Judge has used their power to enforce an immediate veto!</p><button
+            onclick="window.continueAfterJudgeEnforce()"
+            class="w-full bg-purple-600 text-white py-4 rounded-xl font-black btn-animate">CONTINUE →</button>
+        </div>
+      </div>
+
+      <!-- ARREST SCREEN -->
+      <div id="arrest-screen" class="hidden">
+        <div class="text-center mb-4">
+          <div class="bg-yellow-900/30 text-yellow-300 py-2 rounded-full text-sm font-bold mb-4">Arrest Phase · Player
+            <span id="arrest-player-num">1</span></div>
+          <h2 id="arrest-title" class="text-xl font-black text-white mb-2">CHECKING ROLE</h2>
+        </div>
+        <div id="arrest-options" class="grid grid-cols-2 gap-3"></div>
+      </div>
+
+      <!-- TIMER SCREEN -->
+      <div id="timer-screen" class="hidden">
+        <div class="bg-slate-900 p-6 rounded-3xl border border-slate-800 text-center">
+          <p class="text-xs font-bold text-slate-500 uppercase mb-3">Meeting Timer</p>
+          <div class="flex justify-center gap-4 mb-6"><button class="timer-select-btn px-4 py-2 rounded-xl font-bold"
+              onclick="window.selectTimer(60, this)">1 MIN</button><button
+              class="timer-select-btn px-4 py-2 rounded-xl font-bold active" onclick="window.selectTimer(300, this)">5
+              MIN</button><button class="timer-select-btn px-4 py-2 rounded-xl font-bold"
+              onclick="window.selectTimer(600, this)">10 MIN</button></div>
+          <div id="timer-display" class="text-7xl font-black text-white mb-8 tabular-nums">05:00</div><button
+            onclick="window.startVotingFromTimer()"
+            class="w-full bg-white text-slate-900 py-4 rounded-xl font-black btn-animate">Proceed to Voting</button>
+        </div>
+      </div>
+
+      <!-- VOTING SCREEN -->
+      <div id="voting-screen" class="hidden">
+        <div class="text-center mb-4">
+          <div class="bg-blue-900/30 text-blue-300 py-2 rounded-full text-sm font-bold mb-4">Pass to Player <span
+              id="voter-num">1</span></div>
+          <h2 class="text-xl font-black text-white mb-2">WHO ARE YOU VOTING?</h2>
+        </div>
+        <div id="vote-error" class="hidden bg-red-900/40 text-red-300 p-3 rounded-xl mb-4 text-center shake">You're not
+          allowed to change vote!</div>
+        <div id="revote-alert" class="hidden bg-amber-900/30 text-amber-300 p-3 rounded-xl mb-4 text-center uppercase">
+          Re-voting Mode: Original votes locked.</div>
+        <div id="voting-options" class="grid grid-cols-2 gap-3"></div>
+      </div>
+      <div id="voting-done" class="hidden">
+        <div class="bg-slate-900 p-10 rounded-3xl text-center">
+          <div class="text-5xl mb-4">🗳️</div>
+          <h2 class="text-2xl font-black text-white mb-2">Voting Completed</h2><button onclick="window.showResults()"
+            class="w-full bg-blue-600 text-white py-4 rounded-xl font-black mt-4 btn-animate">Show Voting
+            Results</button>
+        </div>
+      </div>
+      <div id="results-screen" class="hidden">
+        <div class="bg-slate-900 p-6 rounded-3xl border border-slate-800">
+          <h2 class="text-xl font-black text-white mb-4 text-center">Results</h2>
+          <div id="results-status" class="text-center font-black text-lg mb-4"></div>
+          <div id="results-list" class="space-y-2 mb-8"></div>
+          <div class="grid gap-3"><button id="results-ok-btn"
+              class="w-full bg-slate-100 text-slate-900 py-4 rounded-xl font-black btn-animate">Okay</button><button
+              id="revote-btn" onclick="window.prepRevote()"
+              class="w-full bg-indigo-900/30 border border-indigo-500/30 text-indigo-300 py-3 rounded-xl font-bold text-xs uppercase btn-animate">Re-vote</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- POWER MODAL -->
+      <div id="power-modal" class="hidden fixed inset-0 modal-backdrop z-[60] flex items-center justify-center p-4">
+        <div class="bg-slate-900 w-full max-w-sm rounded-3xl border border-blue-500/30 p-8 text-center">
+          <h3 id="power-user-title" class="text-2xl font-black text-white mb-2">POWER</h3>
+          <p id="power-desc" class="text-slate-400 mb-8">Voted <span id="prev-vote-text"
+              class="text-white font-bold"></span>. Use extra votes?</p>
+          <div id="power-buttons-container" class="grid gap-3"></div>
+        </div>
+      </div>
+
+      <!-- CUSTOM ROLE MODAL -->
+      <div id="custom-role-modal" class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 w-full max-w-sm rounded-2xl border border-slate-800">
+          <div class="p-6 border-b border-slate-800">
+            <h3 class="text-xl font-black text-white">New Custom Role</h3>
+          </div>
+          <div class="p-6 space-y-4"><input type="text" id="custom-name" placeholder="Role Name"
+              class="w-full p-3 bg-slate-800 rounded-lg text-white"><input type="text" id="custom-desc"
+              placeholder="Description" class="w-full p-3 bg-slate-800 rounded-lg text-white"><label
+              class="text-slate-400 text-sm block">Color (hex code or color name)</label><input type="text"
+              id="custom-color" placeholder="#666666 or red" value="#666666"
+              class="w-full p-3 bg-slate-800 rounded-lg text-white"><label class="text-slate-400 text-sm block">Dull %:
+              <span id="custom-dull-value">50</span>%</label><input type="range" id="custom-dullcolor" min="0" max="100"
+              value="50" class="w-full">
+            <div id="display" style="width:100%;height:80px;border-radius:8px;" class="border border-slate-700 mt-2">
+            </div><select id="custom-group" class="w-full p-3 bg-slate-800 rounded-lg text-white">
+              <option value="crewmates">Crewmates</option>
+              <option value="criminal">Criminal</option>
+              <option value="neutrals">Neutrals</option>
+            </select>
+          </div>
+          <div class="p-4 bg-slate-800/50 flex gap-3"><button onclick="window.toggleCustomModal(false)"
+              class="flex-1 py-3 text-slate-400">Cancel</button><button onclick="window.saveCustomRole()"
+              class="flex-1 py-3 bg-indigo-600 text-white rounded-lg font-bold">Add Role</button></div>
+        </div>
+      </div>
+
+      <!-- EDIT ROLE MODAL -->
+      <div id="edit-role-modal" class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 w-full max-w-sm rounded-2xl border border-slate-800">
+          <div class="p-6 border-b border-slate-800 flex justify-between items-center">
+            <h3 class="text-xl font-black text-white">Edit Role</h3><button onclick="window.deleteRole()"
+              class="text-red-400 text-sm font-bold hover:text-red-300">🗑️ Delete</button>
+          </div>
+          <div class="p-6 space-y-4"><input type="text" id="edit-role-name" placeholder="Role Name"
+              class="w-full p-3 bg-slate-800 rounded-lg text-white"><input type="text" id="edit-role-desc"
+              placeholder="Description" class="w-full p-3 bg-slate-800 rounded-lg text-white"><label
+              class="text-slate-400 text-sm block">Color</label><input type="text" id="edit-role-color"
+              placeholder="#666666" value="#666666" class="w-full p-3 bg-slate-800 rounded-lg text-white"><label
+              class="text-slate-400 text-sm block">Dull %: <span id="edit-dull-value">50</span>%</label><input
+              type="range" id="edit-role-dullcolor" min="0" max="100" value="50" class="w-full">
+            <div id="display1" style="width:100%;height:80px;border-radius:8px;" class="border border-slate-700 mt-2">
+            </div><input type="hidden" id="edit-role-id">
+          </div>
+          <div class="p-4 bg-slate-800/50 flex gap-3"><button onclick="window.closeEditModal()"
+              class="flex-1 py-3 text-slate-400">Cancel</button><button onclick="window.saveEditRole()"
+              class="flex-1 py-3 bg-indigo-600 text-white rounded-lg font-bold">Save</button></div>
+        </div>
+      </div>
+
+      <!-- SPECIAL RULE MODAL -->
+      <div id="special-rule-modal"
+        class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 w-full max-w-sm rounded-2xl border border-slate-800">
+          <div class="p-6 border-b border-slate-800">
+            <h3 class="text-xl font-black text-white">Add Special Vision</h3>
+          </div>
+          <div class="p-6 space-y-4">
+            <div><label class="text-slate-400 text-sm block mb-2">First Role</label><select id="special-role-1"
+                class="w-full p-3 bg-slate-800 rounded-lg text-white" onchange="window.updateSpecialPreview()">
+                <option value="">Select a role...</option>
+              </select></div>
+            <div><label class="text-slate-400 text-sm block mb-2">Second Role</label><select id="special-role-2"
+                class="w-full p-3 bg-slate-800 rounded-lg text-white" onchange="window.updateSpecialPreview()">
+                <option value="">Select a role...</option>
+              </select></div>
+            <div id="special-preview" class="bg-slate-800/50 p-4 rounded-xl text-center hidden">
+              <p id="special-preview-text" class="text-white font-bold"></p>
+            </div>
+          </div>
+          <div class="p-4 bg-slate-800/50 flex gap-3"><button onclick="window.toggleSpecialModal(false)"
+              class="flex-1 py-3 text-slate-400">Cancel</button><button onclick="window.addSpecialRule()"
+              id="add-special-btn" class="flex-1 py-3 bg-green-600 text-white rounded-lg font-bold disabled:opacity-50"
+              disabled>Add Rule</button></div>
+        </div>
+      </div>
+
+      <!-- FEATURE MODAL -->
+      <div id="feature-modal" class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 w-full max-w-lg rounded-2xl border border-slate-800 max-h-[90vh] flex flex-col">
+          <div class="p-6 border-b border-slate-800">
+            <h3 class="text-xl font-black text-white">Add New Feature</h3>
+            <p class="text-slate-400 text-xs mt-1">Create a bond between two roles</p>
+          </div>
+          <div class="p-6 space-y-4 overflow-y-auto flex-1 custom-scroll">
+            <div><label class="text-slate-400 text-sm block mb-2">Feature Name</label><input type="text"
+                id="feature-name" placeholder="e.g., Soulmates, Rivals"
+                class="w-full p-3 bg-slate-800 rounded-lg text-white"></div>
+            <div><label class="text-slate-400 text-sm block mb-2">Description</label><textarea id="feature-desc"
+                placeholder="Describe the feature..."
+                class="w-full p-3 bg-slate-800 rounded-lg text-white h-20 resize-none"></textarea></div>
+            <div class="flex justify-between items-center bg-indigo-900/20 p-3 rounded-xl border border-indigo-500/20">
+              <div><span class="text-sm font-bold text-indigo-300">Enable All Pairs</span>
+                <p class="text-[10px] text-indigo-400/60">Toggle all role pairs on/off</p>
+              </div><label class="switch"><input type="checkbox" id="enable-all-features"
+                  onchange="window.toggleAllFeaturePairs(this.checked)"><span class="slider"></span></label>
+            </div>
+            <div class="border-t border-slate-700 pt-2">
+              <p class="text-xs text-slate-500 mb-2">Individual Role Pairs</p>
+            </div>
+            <div id="feature-inputs-container" class="space-y-3 max-h-[40vh] overflow-y-auto custom-scroll"></div>
+          </div>
+          <div class="p-4 bg-slate-800/50 flex gap-3"><button onclick="window.toggleFeatureModal(false)"
+              class="flex-1 py-3 text-slate-400">Cancel</button><button onclick="window.saveFeature()"
+              class="flex-1 py-3 bg-orange-600 text-white rounded-lg font-bold">Save Feature</button></div>
+        </div>
+      </div>
+
+      <!-- FEATURE DESCRIPTION MODAL -->
+      <div id="feature-desc-modal"
+        class="hidden fixed inset-0 modal-backdrop z-50 flex items-center justify-center p-4">
+        <div class="bg-slate-900 w-full max-w-md rounded-2xl border border-orange-500/30 max-h-[80vh] flex flex-col">
+          <div class="p-6 border-b border-slate-800">
+            <h3 id="feature-desc-title" class="text-xl font-black text-orange-400"></h3>
+          </div>
+          <div class="p-6 overflow-y-auto flex-1 custom-scroll">
+            <p id="feature-desc-content" class="text-slate-300 mb-4"></p>
+            <div id="feature-desc-pairs" class="space-y-3"></div>
+          </div>
+          <div class="p-4 bg-slate-800/50"><button
+              onclick="document.getElementById('feature-desc-modal').classList.add('hidden')"
+              class="w-full py-3 bg-slate-700 text-white rounded-lg font-bold">Close</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ==================== ALL FUNCTIONS ON WINDOW OBJECT ====================
+
+    // Data
+    window.ROLES = JSON.parse(localStorage.getItem('killerDetectiveRoles')) || [
+      { id: 'killer', name: 'Killer', desc: 'can kill crewmates', color: 'bg-killer', group: 'criminal', dullClass: 'card-dull-killer', colour: '#b91c1c', dullPercent: 50 },
+      { id: 'mayor', name: 'Mayor', desc: '1 extra vote', color: 'bg-mayor', group: 'crewmates', extra: 1, dullClass: 'card-dull-mayor', colour: '#2daee6', dullPercent: 50 },
+      { id: 'detective', name: 'Detective', desc: 'can arrest, find the killer', color: 'bg-detective', group: 'neutrals', dullClass: 'card-dull-detective', colour: '#1e3a8a', dullPercent: 50 },
+      { id: 'people', name: 'People', desc: 'has veto', color: 'bg-people', group: 'crewmates', dullClass: 'card-dull-people', colour: '#84d5fa', dullPercent: 50 },
+      { id: 'jester', name: 'Jester', desc: 'win by arrest or voted out', color: 'bg-jester', group: 'neutrals', dullClass: 'card-dull-jester', colour: '#4b5563', dullPercent: 50 },
+      { id: 'joker', name: 'Joker', desc: 'win by arrest or killed', color: 'bg-joker', group: 'neutrals', dullClass: 'card-dull-joker', colour: '#6b21a8', dullPercent: 50 },
+      { id: 'thief', name: 'Thief', desc: 'can steal items', color: 'bg-thief', group: 'neutrals', dullClass: 'card-dull-thief', colour: '#00b3ff', dullPercent: 50 },
+      { id: 'police', name: 'Police', desc: 'can investigate', color: 'bg-police', group: 'crewmates', dullClass: 'card-dull-police', colour: '#056e8b', dullPercent: 50 },
+      { id: 'judge', name: 'Judge', desc: 'can enforce veto once, has 3 votes total', color: 'bg-judge', group: 'crewmates', extra: 2, judgeEnforce: true, dullClass: 'card-dull-judge', colour: '#7e22ce', dullPercent: 50 }
+    ];
+    window.specialRules = JSON.parse(localStorage.getItem('killerDetectiveSpecialRules')) || [];
+    window.features = JSON.parse(localStorage.getItem('killerDetectiveFeatures')) || [];
+    window.featureBonds = [];
+
+    // Game State
+    window.assignedList = []; window.currentIndex = 0; window.isRevealed = false;
+    window.timerInterval = null; window.selectedTimerSeconds = 300;
+    window.votes = []; window.currentVoterIndex = 0; window.isRevoteMode = false; window.originalVotes = [];
+    window.vetoQueue = []; window.vetoVoterIndex = 0; window.vetoPassedCount = 0; window.vetoResults = [];
+    window.arrestQueue = []; window.currentArrestQueueIdx = 0; window.killerCount = 0;
+    window.eliminatedPlayers = new Set(); window.eliminationLog = []; window.gameOver = false;
+    window.detectiveArrestLimits = {}; window.judgeEnforcedSet = new Set();
+
+    // Storage helpers
+    window.saveRolesToStorage = function () { localStorage.setItem('killerDetectiveRoles', JSON.stringify(window.ROLES)); };
+    window.saveSpecialRulesToStorage = function () { localStorage.setItem('killerDetectiveSpecialRules', JSON.stringify(window.specialRules)); };
+    window.saveFeaturesToStorage = function () { localStorage.setItem('killerDetectiveFeatures', JSON.stringify(window.features)); };
+
+    // Utility
+    window.hideAllGame = function () {
+      ['setup-screen', 'assign-screen', 'finish-screen', 'veto-voting-screen', 'veto-options-screen', 'arrest-screen', 'timer-screen', 'voting-screen', 'voting-done', 'results-screen', 'judge-enforced-screen'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
+      ['power-modal'].forEach(id => { const el = document.getElementById(id); if (el) el.classList.add('hidden'); });
+    };
+    window.getActivePlayers = function () { return window.assignedList.filter(p => !window.eliminatedPlayers.has(p.playerId)); };
+    window.animateBtn = function (btn) { if (btn) { btn.classList.add('btn-animate'); setTimeout(() => btn.classList.remove('btn-animate'), 350); } };
+    window.convertDetectiveToPeople = function (pid) { let p = window.assignedList.find(x => x.playerId === pid); if (p && p.id === 'detective') { p.id = 'people'; p.name = 'People'; p.desc = 'was a detective, now crewmate'; p.group = 'crewmates'; delete p.extra; } };
+    window.areAllVetosPassed = function () { return window.vetoPassedCount >= window.killerCount; };
+    window.areAllDetectiveArrestsUsed = function () { return Object.values(window.detectiveArrestLimits).every(r => r <= 0); };
+
+    window.getConditionText = function (pair, playerRoleId, partnerRoleId) {
+      let texts = [];
+      const cl = { 'both_die': 'Both die together', 'both_win': 'Both win together', 'elim_die_other_win': 'If you die, partner wins', 'elim_win_other_die': 'If you die, you win & partner dies' };
+      if (pair.commonRule && cl[pair.commonRule]) texts.push(cl[pair.commonRule]);
+      if ((playerRoleId === 'jester' || partnerRoleId === 'jester') && pair.jesterRule) {
+        if (pair.jesterRule === 'jester_win_on_other') texts.push('Jester wins when partner dies');
+        else if (pair.jesterRule === 'jester_die_on_other') texts.push('Jester dies when partner dies');
+      }
+      if ((playerRoleId === 'joker' || partnerRoleId === 'joker') && pair.jokerRule) {
+        if (pair.jokerRule === 'joker_win_vote_die_arrest') texts.push('Joker: win on vote, die on arrest');
+        else if (pair.jokerRule === 'joker_win_arrest_die_vote') texts.push('Joker: win on arrest, die on vote');
+      }
+      return texts.join(' | ');
+    };
+
+    window.handleFeatureBondElimination = function (eid, method, arresterId) {
+      window.featureBonds.forEach(bond => {
+        if (!bond.active) return;
+        let partnerId = null;
+        if (bond.player1Id === eid) partnerId = bond.player2Id;
+        else if (bond.player2Id === eid) partnerId = bond.player1Id;
+        if (!partnerId || window.eliminatedPlayers.has(partnerId)) return;
+        let ep = window.assignedList.find(p => p.playerId === eid), partner = window.assignedList.find(p => p.playerId === partnerId);
+        if (!ep || !partner) return;
+        const isVote = method === 'vote', isArrest = method === 'arrest';
+        let pd = false, pw = false, ew = false;
+        bond.pairs.forEach(pair => {
+          if (!((pair.role1 === ep.id || pair.role2 === ep.id) && (pair.role1 === partner.id || pair.role2 === partner.id))) return;
+          if (pair.commonRule === 'both_die') pd = true;
+          else if (pair.commonRule === 'both_win') { pw = true; ew = true; }
+          else if (pair.commonRule === 'elim_die_other_win') pw = true;
+          else if (pair.commonRule === 'elim_win_other_die') { pd = true; ew = true; }
+          const eij = ep.id === 'jester', pij = partner.id === 'jester';
+          if ((eij || pij) && pair.jesterRule) {
+            if (pair.jesterRule === 'jester_win_on_other') { if (eij) ew = true; if (pij) pw = true; }
+            else if (pair.jesterRule === 'jester_die_on_other') { if (pij) pd = true; }
+          }
+          const eijk = ep.id === 'joker', pijk = partner.id === 'joker';
+          if ((eijk || pijk) && pair.jokerRule) {
+            if (pair.jokerRule === 'joker_win_vote_die_arrest') { if (eijk) { if (isVote) ew = true; else pd = true; } if (pijk && isVote) pw = true; }
+            else if (pair.jokerRule === 'joker_win_arrest_die_vote') { if (eijk) { if (isArrest) ew = true; else pd = true; } if (pijk && isArrest) pw = true; }
+          }
+        });
+        if (pd && !window.eliminatedPlayers.has(partnerId)) { window.eliminatedPlayers.add(partnerId); window.eliminationLog.push({ playerId: partnerId, method, arresterId, reason: bond.featureName + ' bond' }); }
+        if (ew) { const log = window.eliminationLog.find(l => l.playerId === eid); if (log) log.win = true; }
+        bond.active = false;
+      });
+    };
+
+    window.handleLoverElimination = function (eid, method, arresterId) {
+      let player = window.assignedList.find(p => p.playerId === eid);
+      if (!player || !player.isLover) return;
+      let pid = player.loverPartnerId;
+      if (window.eliminatedPlayers.has(pid)) return;
+      window.eliminatedPlayers.add(pid);
+      window.eliminationLog.push({ playerId: pid, method, arresterId, reason: 'Lover bond' });
+    };
+
+    window.renderEliminatedList = function () {
+      const c = document.getElementById('eliminated-list-container'); if (!c) return;
+      if (window.eliminationLog.length === 0) { c.innerHTML = '<p class="text-slate-500 text-xs text-center">No eliminations yet.</p>'; return; }
+      let h = '<h3 class="text-sm font-bold text-slate-400 mb-2 uppercase">Eliminated Players</h3><div class="space-y-2">';
+      window.eliminationLog.forEach(log => { const p = window.assignedList.find(x => x.playerId === log.playerId); if (!p) return; h += `<div class="flex justify-between bg-slate-800/50 p-2 rounded-lg text-xs"><span class="font-bold">P${p.playerId}</span><span class="text-slate-400">${log.method === 'arrest' ? 'Arrested' : 'Voted Out'} · ${p.name}${log.win ? ' 🏆' : ''}${log.reason ? ' · ' + log.reason : ''}</span></div>`; });
+      h += '</div>'; c.innerHTML = h;
+    };
+
+    window.checkGameEndConditions = function () {
+      if (window.gameOver) return true;
+      let a = window.getActivePlayers(), ka = a.filter(p => p.group === 'criminal').length, to = a.filter(p => p.group !== 'criminal').length;
+      if (ka === 0 && window.eliminationLog.some(log => window.assignedList.find(p => p.playerId === log.playerId)?.group === 'criminal')) { window.gameOver = true; return 'crewmates'; }
+      if (ka > 0 && to === 0) { window.gameOver = true; return 'killers'; }
+      if (ka > 0 && window.areAllVetosPassed() && window.areAllDetectiveArrestsUsed()) { window.gameOver = true; return 'killers'; }
+      return null;
+    };
+
+    window.updateFinishScreen = function () {
+      const se = document.getElementById('game-status-message'), vb = document.getElementById('veto-action-btn'), ab = document.getElementById('arrest-action-btn');
+      if (!se) return;
+      let wc = window.checkGameEndConditions();
+      if (wc === 'crewmates') { se.innerText = '🏆 CREWMATES WIN!'; if (vb) vb.classList.add('disabled-btn'); if (ab) ab.classList.add('disabled-btn'); }
+      else if (wc === 'killers') { se.innerText = '💀 KILLERS WIN!'; if (vb) vb.classList.add('disabled-btn'); if (ab) ab.classList.add('disabled-btn'); }
+      else {
+        for (let log of window.eliminationLog) {
+          let p = window.assignedList.find(x => x.playerId === log.playerId);
+          if (log.win && p) { se.innerText = `🏆 ${p.name} (P${p.playerId}) WINS!`; window.gameOver = true; if (vb) vb.classList.add('disabled-btn'); if (ab) ab.classList.add('disabled-btn'); return; }
+          if (p && p.id === 'jester' && (log.method === 'vote' || log.method === 'arrest') && !log.win) { se.innerText = '🎭 JESTER WINS!'; window.gameOver = true; if (vb) vb.classList.add('disabled-btn'); if (ab) ab.classList.add('disabled-btn'); return; }
+          if (p && p.id === 'joker' && log.method === 'arrest' && !log.win) { se.innerText = '🃏 JOKER WINS!'; window.gameOver = true; if (vb) vb.classList.add('disabled-btn'); if (ab) ab.classList.add('disabled-btn'); return; }
+        }
+        let a = window.getActivePlayers();
+        if (!a.some(p => p.id === 'people') && !a.some(p => p.id === 'joker') && !a.some(p => p.id === 'detective' && window.detectiveArrestLimits[p.playerId] > 0) && a.filter(p => p.group === 'criminal').length > 0) { se.innerText = '💀 KILLERS WIN!'; window.gameOver = true; if (vb) vb.classList.add('disabled-btn'); if (ab) ab.classList.add('disabled-btn'); }
+        else { se.innerText = 'Game in progress...'; if (vb) { if (window.vetoPassedCount >= window.killerCount) vb.classList.add('disabled-btn'); else { vb.classList.remove('disabled-btn'); vb.onclick = () => window.startVetoPassPhase(); } } if (ab) { let dl = Object.entries(window.detectiveArrestLimits).filter(([pid, r]) => r > 0 && !window.eliminatedPlayers.has(parseInt(pid))).length; if (dl === 0) ab.classList.add('disabled-btn'); else { ab.classList.remove('disabled-btn'); ab.onclick = () => window.startDetectiveArrestPhase(); } } }
+      }
+    };
+
+    // ==================== FEATURE FUNCTIONS ====================
+    window.getRolePairs = function () { const p = []; for (let i = 0; i < window.ROLES.length; i++) for (let j = i + 1; j < window.ROLES.length; j++) p.push({ role1: window.ROLES[i], role2: window.ROLES[j], pairId: `${window.ROLES[i].id}_${window.ROLES[j].id}` }); return p; };
+    window.getCommonRules = function () { return [{ value: '', label: '-- Select condition --' }, { value: 'both_die', label: 'Both die together' }, { value: 'both_win', label: 'Both win together' }, { value: 'elim_die_other_win', label: 'Eliminated dies, other wins' }, { value: 'elim_win_other_die', label: 'Eliminated wins, other dies' }]; };
+    window.getJesterRules = function () { return [{ value: '', label: '-- No jester special --' }, { value: 'jester_win_on_other', label: 'Jester wins on other eliminated' }, { value: 'jester_die_on_other', label: 'Jester dies on other eliminated' }]; };
+    window.getJokerRules = function () { return [{ value: '', label: '-- No joker special --' }, { value: 'joker_win_vote_die_arrest', label: 'Joker wins on vote, dies on arrest' }, { value: 'joker_win_arrest_die_vote', label: 'Joker wins on arrest, dies on vote' }]; };
+
+    window.toggleAllFeaturePairs = function (checked) {
+      document.querySelectorAll('.feature-toggle-input').forEach(toggle => {
+        toggle.checked = checked;
+        const configDiv = document.getElementById(`config-${toggle.dataset.pairId}`);
+        if (configDiv) { if (checked) configDiv.classList.remove('hidden'); else configDiv.classList.add('hidden'); }
+      });
+    };
+
+    window.updateEnableAllToggle = function () {
+      const allToggles = document.querySelectorAll('.feature-toggle-input');
+      const enableAllToggle = document.getElementById('enable-all-features');
+      if (!enableAllToggle || allToggles.length === 0) return;
+      const allChecked = Array.from(allToggles).every(t => t.checked);
+      const noneChecked = Array.from(allToggles).every(t => !t.checked);
+      if (allChecked) { enableAllToggle.checked = true; enableAllToggle.indeterminate = false; }
+      else if (noneChecked) { enableAllToggle.checked = false; enableAllToggle.indeterminate = false; }
+      else { enableAllToggle.checked = false; enableAllToggle.indeterminate = true; }
+    };
+
+    window.generateFeatureInputs = function () {
+      const container = document.getElementById('feature-inputs-container'); if (!container) return;
+      container.innerHTML = '';
+      const eal = document.getElementById('enable-all-features'); if (eal) { eal.checked = false; eal.indeterminate = false; }
+      const pairs = window.getRolePairs();
+      if (pairs.length === 0) { container.innerHTML = '<p class="text-slate-500 text-sm text-center py-4">Add more roles</p>'; return; }
+      pairs.forEach(pair => {
+        const hj = pair.role1.id === 'jester' || pair.role2.id === 'jester';
+        const hjk = pair.role1.id === 'joker' || pair.role2.id === 'joker';
+        const d = document.createElement('div'); d.className = 'bg-slate-800/30 rounded-xl p-3';
+        d.innerHTML = `<div class="flex justify-between items-center"><span class="text-sm font-bold text-slate-300">${pair.role1.name} & ${pair.role2.name}</span><label class="switch"><input type="checkbox" class="feature-toggle-input" data-pair-id="${pair.pairId}" data-role1="${pair.role1.id}" data-role2="${pair.role2.id}" onchange="window.togglePairConfig(this);window.updateEnableAllToggle();"><span class="slider"></span></label></div><div class="pair-config hidden mt-3" id="config-${pair.pairId}"><label class="text-slate-400 text-xs block mb-1">Common Rule</label><select class="w-full mb-2 common-rule-select" data-pair-id="${pair.pairId}">${window.getCommonRules().map(r => `<option value="${r.value}">${r.label}</option>`).join('')}</select>${hj ? `<label class="text-slate-400 text-xs block mb-1">Jester Rule</label><select class="w-full mb-2 jester-rule-select" data-pair-id="${pair.pairId}">${window.getJesterRules().map(r => `<option value="${r.value}">${r.label}</option>`).join('')}</select>` : ''}${hjk ? `<label class="text-slate-400 text-xs block mb-1">Joker Rule</label><select class="w-full mb-2 joker-rule-select" data-pair-id="${pair.pairId}">${window.getJokerRules().map(r => `<option value="${r.value}">${r.label}</option>`).join('')}</select>` : ''}</div>`;
+        container.appendChild(d);
+      });
+    };
+
+    window.togglePairConfig = function (cb) { const cd = document.getElementById(`config-${cb.dataset.pairId}`); if (cd) { if (cb.checked) cd.classList.remove('hidden'); else cd.classList.add('hidden'); } window.updateEnableAllToggle(); };
+
+    window.toggleFeatureModal = function (show) {
+      const m = document.getElementById('feature-modal');
+      if (show) { document.getElementById('feature-name').value = ''; document.getElementById('feature-desc').value = ''; window.generateFeatureInputs(); m.classList.remove('hidden'); }
+      else m.classList.add('hidden');
+    };
+
+    window.saveFeature = function () {
+      const n = document.getElementById('feature-name').value.trim(), d = document.getElementById('feature-desc').value.trim();
+      if (!n) { alert('Please enter a feature name'); return; } if (!d) { alert('Please enter a description'); return; }
+      if (window.features.find(f => f.name.toLowerCase() === n.toLowerCase())) { alert('Already exists!'); return; }
+      const ti = document.querySelectorAll('.feature-toggle-input:checked'), ep = [];
+      ti.forEach(input => {
+        const pid = input.dataset.pairId, cr = document.querySelector(`.common-rule-select[data-pair-id="${pid}"]`)?.value || '';
+        const jr = document.querySelector(`.jester-rule-select[data-pair-id="${pid}"]`)?.value || '';
+        const jkr = document.querySelector(`.joker-rule-select[data-pair-id="${pid}"]`)?.value || '';
+        if (!cr && !jr && !jkr) return;
+        ep.push({ role1: input.dataset.role1, role2: input.dataset.role2, pairId: pid, commonRule: cr, jesterRule: jr, jokerRule: jkr });
+      });
+      if (ep.length === 0) { alert('Enable at least one pair'); return; }
+      window.features.push({ id: 'f_' + Date.now(), name: n, desc: d, enabledPairs: ep, enabled: true, knowRoles: false });
+      window.saveFeaturesToStorage(); window.renderFeatures(); window.toggleFeatureModal(false);
+    };
+
+    window.removeFeature = function (i) { if (confirm('Remove?')) { window.features.splice(i, 1); window.saveFeaturesToStorage(); window.renderFeatures(); } };
+    window.toggleFeature = function (i, c) { window.features[i].enabled = c; window.saveFeaturesToStorage(); window.renderFeatures(); };
+    window.toggleFeatureKnowRoles = function (i, c) { window.features[i].knowRoles = c; window.saveFeaturesToStorage(); };
+
+    window.showFeatureDescription = function (i) {
+      const f = window.features[i]; if (!f) return;
+      document.getElementById('feature-desc-title').innerText = f.name;
+      document.getElementById('feature-desc-content').innerText = f.desc;
+      const pc = document.getElementById('feature-desc-pairs'); pc.innerHTML = '';
+      f.enabledPairs.forEach(p => {
+        const r1 = window.ROLES.find(r => r.id === p.role1), r2 = window.ROLES.find(r => r.id === p.role2);
+        if (!r1 || !r2) return;
+        const cl = window.getCommonRules().find(r => r.value === p.commonRule)?.label || 'None';
+        const d = document.createElement('div'); d.className = 'bg-slate-800/50 p-3 rounded-xl';
+        d.innerHTML = `<p class="font-bold text-orange-300 text-sm">${r1.name} & ${r2.name}</p><p class="text-slate-400 text-xs">${cl}</p>`;
+        pc.appendChild(d);
+      });
+      document.getElementById('feature-desc-modal').classList.remove('hidden');
+    };
+
+    window.renderFeatures = function () {
+      const c = document.getElementById('features-container'); if (!c) return;
+      if (window.features.length === 0) { c.innerHTML = ''; return; }
+      let h = ''; window.features.forEach((f, i) => {
+        h += `<div class="border-t border-slate-800 pt-2 feature-item"><div class="flex justify-between items-center"><div class="flex items-center gap-2 flex-1"><span class="text-sm font-bold text-orange-300">Enable ${f.name}</span><button onclick="window.showFeatureDescription(${i})" class="text-orange-400 text-xs hover:text-orange-300 bg-orange-900/20 px-2 py-0.5 rounded">ℹ️</button><button onclick="window.removeFeature(${i})" class="text-red-400 text-xs hover:text-red-300 ml-1">✕</button></div><label class="switch"><input type="checkbox" ${f.enabled ? 'checked' : ''} onchange="window.toggleFeature(${i},this.checked)"><span class="slider"></span></label></div>${f.enabled ? `<div class="flex justify-between items-center mt-2 pl-2 border-l-2 border-orange-500/30"><span class="text-xs text-orange-400/80 italic">${f.name} know roles</span><label class="switch"><input type="checkbox" ${f.knowRoles ? 'checked' : ''} onchange="window.toggleFeatureKnowRoles(${i},this.checked)"><span class="slider"></span></label></div>` : ''}</div>`;
+      }); c.innerHTML = h;
+    };
+
+    // ==================== SPECIAL RULES ====================
+    window.populateSpecialRoleSelects = function () {
+      const s1 = document.getElementById('special-role-1'), s2 = document.getElementById('special-role-2'); if (!s1 || !s2) return;
+      s1.innerHTML = '<option value="">Select...</option>'; s2.innerHTML = '<option value="">Select...</option>';
+      window.ROLES.forEach(r => { s1.innerHTML += `<option value="${r.id}">${r.name}</option>`; s2.innerHTML += `<option value="${r.id}">${r.name}</option>`; });
+    };
+    window.toggleSpecialModal = function (s) { const m = document.getElementById('special-rule-modal'); if (s) { window.populateSpecialRoleSelects(); m.classList.remove('hidden'); window.updateSpecialPreview(); } else m.classList.add('hidden'); };
+    window.updateSpecialPreview = function () {
+      const r1 = document.getElementById('special-role-1').value, r2 = document.getElementById('special-role-2').value;
+      const p = document.getElementById('special-preview'), pt = document.getElementById('special-preview-text'), ab = document.getElementById('add-special-btn');
+      if (!r1 || !r2) { p.classList.add('hidden'); ab.disabled = true; return; }
+      const ro1 = window.ROLES.find(r => r.id === r1), ro2 = window.ROLES.find(r => r.id === r2);
+      if (!ro1 || !ro2) { p.classList.add('hidden'); ab.disabled = true; return; }
+      p.classList.remove('hidden'); pt.textContent = r1 === r2 ? `${ro1.name}s know each other` : `${ro1.name} & ${ro2.name} know each other`;
+      ab.disabled = window.specialRules.some(r => (r.role1 === r1 && r.role2 === r2) || (r.role1 === r2 && r.role2 === r1));
+    };
+    window.addSpecialRule = function () {
+      const r1 = document.getElementById('special-role-1').value, r2 = document.getElementById('special-role-2').value;
+      if (!r1 || !r2) return;
+      if (window.specialRules.some(r => (r.role1 === r1 && r.role2 === r2) || (r.role1 === r2 && r.role2 === r1))) { alert('Exists!'); return; }
+      window.specialRules.push({ role1: r1, role2: r2, enabled: true }); window.saveSpecialRulesToStorage(); window.renderSpecialRules(); window.toggleSpecialModal(false);
+    };
+    window.removeSpecialRule = function (i) { window.specialRules.splice(i, 1); window.saveSpecialRulesToStorage(); window.renderSpecialRules(); };
+    window.toggleSpecialRule = function (i, c) { window.specialRules[i].enabled = c; window.saveSpecialRulesToStorage(); };
+    window.renderSpecialRules = function () {
+      const c = document.getElementById('special-rules-container'); if (!c) return;
+      if (window.specialRules.length === 0) { c.innerHTML = ''; return; }
+      let h = '<div class="border-t border-slate-800 pt-2"></div>';
+      window.specialRules.forEach((r, i) => {
+        const ro1 = window.ROLES.find(x => x.id === r.role1), ro2 = window.ROLES.find(x => x.id === r.role2); if (!ro1 || !ro2) return;
+        h += `<div class="flex justify-between items-center border-t border-slate-800 pt-2 special-rule-item"><span class="text-sm font-bold">${r.role1 === r.role2 ? `${ro1.name}s know each other` : `${ro1.name} & ${ro2.name} know each other`}</span><div class="flex items-center gap-2"><button onclick="window.removeSpecialRule(${i})" class="text-red-400 text-xs hover:text-red-300">✕</button><label class="switch"><input type="checkbox" ${r.enabled ? 'checked' : ''} onchange="window.toggleSpecialRule(${i},this.checked)"><span class="slider"></span></label></div></div>`;
+      }); c.innerHTML = h;
+    };
+
+    // ==================== SETUP ====================
+    window.openGameFromHome = function () {
+      document.getElementById('home-screen').classList.add('hidden');
+      document.getElementById('game-container').classList.remove('hidden');
+      window.hideAllGame();
+      document.getElementById('setup-screen').classList.remove('hidden');
+      window.renderRoleInputs(); window.renderSpecialRules(); window.renderFeatures();
+    };
+    window.backToSetup = function () {
+      if (window.timerInterval) clearInterval(window.timerInterval);
+      window.hideAllGame(); document.getElementById('setup-screen').classList.remove('hidden');
+      window.eliminatedPlayers.clear(); window.eliminationLog = []; window.votes = [];
+      window.isRevoteMode = false; window.vetoPassedCount = 0; window.gameOver = false;
+      window.detectiveArrestLimits = {}; window.judgeEnforcedSet.clear(); window.featureBonds = [];
+      window.renderSpecialRules(); window.renderFeatures();
+    };
+    window.renderRoleInputs = function () {
+      const c = document.getElementById('role-inputs'); if (!c) return; c.innerHTML = '';
+      window.ROLES.forEach(r => {
+        const sc = localStorage.getItem(`roleCount_${r.id}`), count = sc !== null ? parseInt(sc) : 0;
+        const d = document.createElement('div'); d.className = "flex items-center justify-between p-3 bg-slate-800/50 rounded-xl border border-slate-800";
+        d.innerHTML = `<div class="flex-1"><div class="flex items-center gap-2"><span class="w-2 h-2 rounded-full ${r.color}"></span><div class="font-black text-slate-200 text-sm uppercase">${r.name}</div><span class="text-blue-400 text-xs ml-2 cursor-pointer" onclick="window.openEditRole('${r.id}')">✎</span></div><div class="text-[10px] text-slate-500 mt-0.5">${r.desc}</div></div><div class="flex items-center gap-3 bg-slate-900 px-2 py-1 rounded-lg"><button onclick="window.updateVal('${r.id}',-1)" class="w-6 h-6 font-bold text-slate-500 hover:text-white">-</button><input id="input-${r.id}" value="${count}" class="w-8 text-center bg-transparent font-black text-sm text-white" readonly><button onclick="window.updateVal('${r.id}',1)" class="w-6 h-6 font-bold text-slate-500 hover:text-white">+</button></div>`;
+        c.appendChild(d);
+      });
+    };
+    window.updateVal = function (id, delta) { const i = document.getElementById(`input-${id}`); if (i) { let nv = Math.max(0, parseInt(i.value) + delta); i.value = nv; localStorage.setItem(`roleCount_${id}`, nv.toString()); } };
+    window.openEditRole = function (id) { const r = window.ROLES.find(x => x.id === id); if (!r) return; document.getElementById('edit-role-id').value = r.id; document.getElementById('edit-role-name').value = r.name; document.getElementById('edit-role-desc').value = r.desc; document.getElementById('edit-role-color').value = r.colour || '#666666'; document.getElementById('edit-role-dullcolor').value = r.dullPercent || 50; document.getElementById('edit-dull-value').innerText = r.dullPercent || 50; window.updateEditDisplay(); document.getElementById('edit-role-modal').classList.remove('hidden'); };
+    window.closeEditModal = function () { document.getElementById('edit-role-modal').classList.add('hidden'); };
+    window.deleteRole = function () { const id = document.getElementById('edit-role-id').value; if (!id) return; if (confirm('Delete?')) { window.ROLES = window.ROLES.filter(r => r.id !== id); const os = document.getElementById(`dynamic-role-${id}`); if (os) os.remove(); localStorage.removeItem(`roleCount_${id}`); window.specialRules = window.specialRules.filter(r => r.role1 !== id && r.role2 !== id); window.saveSpecialRulesToStorage(); window.saveRolesToStorage(); window.renderRoleInputs(); window.renderSpecialRules(); window.closeEditModal(); } };
+    window.saveEditRole = function () {
+      let id = document.getElementById('edit-role-id').value, ri = window.ROLES.findIndex(r => r.id === id); if (ri === -1) { window.closeEditModal(); return; }
+      let role = window.ROLES[ri], nn = document.getElementById('edit-role-name').value.trim() || role.name, nd = document.getElementById('edit-role-desc').value.trim() || role.desc, cv = document.getElementById('edit-role-color').value.trim() || role.colour, bv = parseInt(document.getElementById('edit-role-dullcolor').value) || 50, nid = nn.toLowerCase().replace(/\s+/g, '-'), cc = `bg-${nid}`, dc = `card-dull-${nid}`;
+      if (id !== nid) { let os = document.getElementById(`dynamic-role-${id}`); if (os) os.remove(); window.specialRules.forEach(r => { if (r.role1 === id) r.role1 = nid; if (r.role2 === id) r.role2 = nid; }); window.saveSpecialRulesToStorage(); }
+      let si = `dynamic-role-${nid}`, es = document.getElementById(si); if (!es) { es = document.createElement('style'); es.id = si; document.head.appendChild(es); }
+      es.textContent = `.${cc}{background-color:${cv}!important;color:white!important;}.${dc}{filter:brightness(${bv}%)!important;background-color:${cv}!important;color:white!important;}`;
+      role.id = nid; role.name = nn; role.desc = nd; role.color = cc; role.dullClass = dc; role.colour = cv; role.dullPercent = bv; window.saveRolesToStorage(); window.renderRoleInputs(); window.renderSpecialRules(); window.closeEditModal();
+    };
+    window.toggleCustomModal = function (s) { document.getElementById('custom-role-modal').classList.toggle('hidden', !s); if (s) window.updateDisplay(); };
+    window.updateDisplay = function () { const d = document.getElementById('display'), ci = document.getElementById('custom-color'), di = document.getElementById('custom-dullcolor'); if (d && ci && di) { d.style.backgroundColor = ci.value.trim() || '#666666'; d.style.filter = `brightness(${parseInt(di.value) || 50}%)`; document.getElementById('custom-dull-value').innerText = parseInt(di.value) || 50; } };
+    window.updateEditDisplay = function () { const d = document.getElementById('display1'), ci = document.getElementById('edit-role-color'), di = document.getElementById('edit-role-dullcolor'); if (d && ci && di) { d.style.backgroundColor = ci.value.trim() || '#666666'; d.style.filter = `brightness(${parseInt(di.value) || 50}%)`; document.getElementById('edit-dull-value').innerText = parseInt(di.value) || 50; } };
+    window.saveCustomRole = function () {
+      let name = document.getElementById('custom-name').value.trim(), desc = document.getElementById('custom-desc').value.trim(), group = document.getElementById('custom-group').value, cv = document.getElementById('custom-color').value.trim(), bv = parseInt(document.getElementById('custom-dullcolor').value) || 50;
+      if (!name || !desc) { alert('Fill all fields'); return; } if (!cv) { alert('Enter a color'); return; }
+      let rid = name.toLowerCase().replace(/\s+/g, '-'); if (window.ROLES.find(r => r.id === rid)) { alert('Exists!'); return; }
+      let cc = `bg-${rid}`, dc = `card-dull-${rid}`, si = `dynamic-role-${rid}`, es = document.getElementById(si); if (!es) { es = document.createElement('style'); es.id = si; document.head.appendChild(es); }
+      es.textContent = `.${cc}{background-color:${cv}!important;color:white!important;}.${dc}{filter:brightness(${bv}%)!important;background-color:${cv}!important;color:white!important;}`;
+      window.ROLES.push({ id: rid, name, desc, color: cc, group, dullClass: dc, colour: cv, dullPercent: bv }); window.saveRolesToStorage(); window.renderRoleInputs(); window.toggleCustomModal(false);
+      document.getElementById('custom-name').value = ''; document.getElementById('custom-desc').value = ''; document.getElementById('custom-color').value = '#666666'; document.getElementById('custom-dullcolor').value = '50';
+      const d = document.getElementById('display'); if (d) { d.style.backgroundColor = '#666666'; d.style.filter = 'brightness(50%)'; }
+    };
+
+    // ==================== ASSIGN ROLES ====================
+    window.assignRoles = function () {
+      window.assignedList = []; window.ROLES.forEach(r => { let count = parseInt(document.getElementById(`input-${r.id}`).value) || 0; for (let i = 0; i < count; i++)window.assignedList.push({ ...r, isLover: false, loverPartnerId: null, loverPartnerRole: null, playerId: null, featureBondId: null, featureBondPartnerId: null, featureBondName: null, featureBondCondition: null }); });
+      if (window.assignedList.length === 0) { alert('Add at least one role!'); return; } if (window.assignedList.length < 2) { alert('Need at least 2 players!'); return; }
+      for (let i = window.assignedList.length - 1; i > 0; i--) { let j = Math.floor(Math.random() * (i + 1));[window.assignedList[i], window.assignedList[j]] = [window.assignedList[j], window.assignedList[i]]; }
+      window.assignedList.forEach((p, idx) => p.playerId = idx + 1);
+      window.killerCount = window.assignedList.filter(p => p.group === 'criminal').length;
+      window.eliminatedPlayers.clear(); window.eliminationLog = []; window.votes = []; window.isRevoteMode = false; window.vetoPassedCount = 0; window.gameOver = false; window.judgeEnforcedSet.clear(); window.detectiveArrestLimits = {}; window.featureBonds = [];
+      window.assignedList.forEach(p => { if (p.id === 'detective') window.detectiveArrestLimits[p.playerId] = window.killerCount; });
+      if (document.getElementById('toggle-lovers')?.checked && window.assignedList.length >= 2) { let avail = window.assignedList.filter(p => !p.featureBondId); if (avail.length >= 2) { let l1 = Math.floor(Math.random() * avail.length), l2 = Math.floor(Math.random() * avail.length); while (l2 === l1) l2 = Math.floor(Math.random() * avail.length); avail[l1].isLover = true; avail[l1].loverPartnerId = avail[l2].playerId; avail[l1].loverPartnerRole = avail[l2].name; avail[l2].isLover = true; avail[l2].loverPartnerId = avail[l1].playerId; avail[l2].loverPartnerRole = avail[l1].name; } }
+      const ef = window.features.filter(f => f.enabled); let ui = new Set();
+      ef.forEach(feature => { let bc = false; const sp = [...feature.enabledPairs].sort(() => Math.random() - 0.5); for (const pair of sp) { if (bc) break; const ar1 = window.assignedList.filter(p => p.id === pair.role1 && !p.isLover && !p.featureBondId && !ui.has(p.playerId)), ar2 = window.assignedList.filter(p => p.id === pair.role2 && !p.isLover && !p.featureBondId && !ui.has(p.playerId)); if (ar1.length > 0 && ar2.length > 0) { const p1 = ar1[Math.floor(Math.random() * ar1.length)], p2 = ar2[Math.floor(Math.random() * ar2.length)], bid = 'bond_' + Date.now() + '_' + Math.random(), cond = window.getConditionText(pair, p1.id, p2.id); p1.featureBondId = bid; p1.featureBondPartnerId = p2.playerId; p1.featureBondName = feature.name; p1.featureBondCondition = cond; p2.featureBondId = bid; p2.featureBondPartnerId = p1.playerId; p2.featureBondName = feature.name; p2.featureBondCondition = cond; window.featureBonds.push({ id: bid, featureName: feature.name, player1Id: p1.playerId, player2Id: p2.playerId, pairs: [pair], knowRoles: feature.knowRoles, active: true }); ui.add(p1.playerId); ui.add(p2.playerId); bc = true; } } });
+      window.currentIndex = 0; window.hideAllGame(); document.getElementById('assign-screen').classList.remove('hidden'); window.resetCardUI();
+    };
+
+    window.resetCardUI = function () {
+      let p = window.assignedList[window.currentIndex]; window.isRevealed = false;
+      document.getElementById('card-front').classList.remove('hidden'); document.getElementById('card-back').classList.add('hidden'); document.getElementById('next-btn').classList.add('hidden');
+      document.getElementById('total-players-num').innerText = window.assignedList.length; document.getElementById('current-player-num').innerText = p.playerId;
+      document.querySelectorAll('.player-num-text').forEach(el => el.innerText = p.playerId);
+      document.getElementById('role-name').innerText = p.name.toUpperCase(); document.getElementById('role-desc').innerText = p.desc;
+      document.getElementById('card-back').className = 'hidden w-full flex flex-col items-center p-6 pt-8 text-center text-white ' + (p.dullClass || '');
+      const li = document.getElementById('lover-icon'), lin = document.getElementById('lover-info'), lc = document.getElementById('lover-condition');
+      const fbi = document.getElementById('feature-bond-info'), fbt = document.getElementById('feature-bond-text'), fbc = document.getElementById('feature-bond-condition');
+      if (p.isLover) { li.classList.remove('hidden'); lin.classList.remove('hidden'); const sr = document.getElementById('toggle-lovers-reveal')?.checked; document.getElementById('lover-text').innerHTML = `💕 Bonded with Player ${p.loverPartnerId}${sr ? ` (${p.loverPartnerRole})` : ''}`; lc.innerText = '⚠️ If either lover is eliminated, the other dies too'; }
+      else { li.classList.add('hidden'); lin.classList.add('hidden'); }
+      if (p.featureBondId) { fbi.classList.remove('hidden'); const bond = window.featureBonds.find(b => b.id === p.featureBondId); if (bond) { document.getElementById('feature-bond-label').innerText = `🔗 ${bond.featureName} Bond`; fbt.innerHTML = `Bonded with Player ${p.featureBondPartnerId}${bond.knowRoles ? ` <span class="text-xs">(${window.assignedList.find(x => x.playerId === p.featureBondPartnerId)?.name || '?'})</span>` : ''}`; fbc.innerText = p.featureBondCondition || ''; } }
+      else { fbi.classList.add('hidden'); }
+      const ti = document.getElementById('team-info'), sti = document.getElementById('special-team-info'); let st = false, sst = false, sm = [];
+      if (p.id === 'detective' && document.getElementById('toggle-detectives')?.checked) st = true;
+      if (p.id === 'killer' && document.getElementById('toggle-killers')?.checked) st = true;
+      if ((p.id === 'joker' || p.id === 'jester') && document.getElementById('toggle-jokers')?.checked) st = true;
+      window.specialRules.filter(r => r.enabled).forEach(r => { if (r.role1 === p.id || r.role2 === p.id) { sst = true; const oid = r.role1 === p.id ? r.role2 : r.role1; sm.push(...window.assignedList.filter(o => o.id === oid && o.playerId !== p.playerId)); } });
+      if (st) { let m = []; if (p.id === 'detective') m = window.assignedList.filter(o => o.id === 'detective' && o.playerId !== p.playerId); else if (p.id === 'killer') m = window.assignedList.filter(o => o.id === 'killer' && o.playerId !== p.playerId); else m = window.assignedList.filter(o => (o.id === 'joker' || o.id === 'jester') && o.playerId !== p.playerId); if (m.length) { ti.classList.remove('hidden'); document.getElementById('teammate-list').innerText = m.map(o => 'P' + o.playerId).join(', '); } else ti.classList.add('hidden'); } else ti.classList.add('hidden');
+      if (sst && sm.length > 0) { sti.classList.remove('hidden'); document.getElementById('special-teammate-list').innerText = [...new Set(sm.map(m => m.playerId))].map(pid => 'P' + pid).join(', '); } else sti.classList.add('hidden');
+    };
+
+    window.handleCardClick = function () { if (window.isRevealed) return; window.isRevealed = true; document.getElementById('card-front').classList.add('hidden'); document.getElementById('card-back').classList.remove('hidden'); document.getElementById('next-btn').classList.remove('hidden'); };
+    window.nextPlayer = function () { window.currentIndex++; if (window.currentIndex >= window.assignedList.length) { window.hideAllGame(); document.getElementById('finish-screen').classList.remove('hidden'); window.renderEliminatedList(); window.updateFinishScreen(); } else window.resetCardUI(); };
+
+    // ==================== ARREST PHASE ====================
+    window.startDetectiveArrestPhase = function () { if (window.gameOver) return; window.hideAllGame(); let dwr = window.getActivePlayers().filter(p => p.id === 'detective' && window.detectiveArrestLimits[p.playerId] > 0); if (dwr.length === 0) { document.getElementById('finish-screen').classList.remove('hidden'); window.updateFinishScreen(); return; } window.arrestQueue = window.getActivePlayers().map(p => p.playerId); window.currentArrestQueueIdx = 0; document.getElementById('arrest-screen').classList.remove('hidden'); window.renderArrestPassDevice(); };
+    window.renderArrestPassDevice = function () { if (window.currentArrestQueueIdx >= window.arrestQueue.length) { window.hideAllGame(); document.getElementById('finish-screen').classList.remove('hidden'); window.renderEliminatedList(); window.updateFinishScreen(); return; } let pid = window.arrestQueue[window.currentArrestQueueIdx]; document.getElementById('arrest-player-num').innerText = pid; document.getElementById('arrest-title').innerHTML = 'CHECKING ROLE'; document.getElementById('arrest-options').innerHTML = `<div class="col-span-2 text-center py-6"><p class="text-white font-bold text-lg mb-4">Pass device to Player ${pid}</p><button onclick="window.confirmArrestPlayer()" class="w-full bg-yellow-600 text-white py-4 rounded-xl font-black btn-animate">I AM HERE</button><button onclick="window.goToNextArrestPlayer()" class="w-full bg-slate-700 text-white py-4 rounded-xl font-bold mt-3 btn-animate">NEXT →</button></div>`; };
+    window.confirmArrestPlayer = function () { let pid = window.arrestQueue[window.currentArrestQueueIdx], player = window.assignedList.find(p => p.playerId === pid); if (player && player.id === 'detective' && !window.eliminatedPlayers.has(pid) && window.detectiveArrestLimits[pid] > 0) { document.getElementById('arrest-title').innerHTML = `DETECTIVE ARREST (${window.detectiveArrestLimits[pid]} left)`; let a = window.getActivePlayers(), c = document.getElementById('arrest-options'); c.innerHTML = ''; a.forEach(o => { if (o.playerId === pid) return; let b = document.createElement('button'); b.className = "bg-slate-900 border border-slate-800 p-4 rounded-xl font-bold btn-animate"; b.innerText = `Player ${o.playerId}`; b.onclick = (e) => { window.animateBtn(e.target); window.eliminatedPlayers.add(o.playerId); window.eliminationLog.push({ playerId: o.playerId, method: 'arrest', arresterId: pid }); window.handleLoverElimination(o.playerId, 'arrest', pid); window.handleFeatureBondElimination(o.playerId, 'arrest', pid); window.detectiveArrestLimits[pid]--; if (window.detectiveArrestLimits[pid] <= 0) window.convertDetectiveToPeople(pid); window.currentArrestQueueIdx++; window.renderArrestPassDevice(); }; c.appendChild(b); }); let sb = document.createElement('button'); sb.className = "col-span-2 bg-slate-800 p-4 rounded-xl font-bold uppercase btn-animate"; sb.innerText = "SKIP ARREST"; sb.onclick = (e) => { window.animateBtn(e.target); window.currentArrestQueueIdx++; window.renderArrestPassDevice(); }; c.appendChild(sb); } else { document.getElementById('arrest-title').innerHTML = '<span class="text-red-400">NOT DETECTIVE</span>'; document.getElementById('arrest-options').innerHTML = `<div class="col-span-2 text-center py-6"><p class="text-slate-300 mb-4">Not a Detective.</p><button onclick="window.goToNextArrestPlayer()" class="w-full bg-slate-700 text-white py-4 rounded-xl font-bold btn-animate">NEXT →</button></div>`; } };
+    window.goToNextArrestPlayer = function () { window.currentArrestQueueIdx++; window.renderArrestPassDevice(); };
+
+    // ==================== VETO PHASE ====================
+    window.startVetoPassPhase = function () { if (window.gameOver || window.vetoPassedCount >= window.killerCount) { document.getElementById('finish-screen').classList.remove('hidden'); window.updateFinishScreen(); return; } window.hideAllGame(); window.vetoQueue = window.getActivePlayers().map(p => p.playerId); window.vetoVoterIndex = 0; window.vetoResults = []; window.showNextVetoDevicePass(); };
+    window.showNextVetoDevicePass = function () { if (window.vetoVoterIndex >= window.vetoQueue.length) { let vc = window.vetoResults.filter(r => r.vote === 'Veto').length, tp = window.assignedList.length, rv = Math.ceil(tp * 0.5); if (vc >= rv) { window.vetoPassedCount++; window.hideAllGame(); document.getElementById('timer-screen').classList.remove('hidden'); window.selectTimer(window.selectedTimerSeconds, document.querySelector('.timer-select-btn.active')); } else { alert(`Veto failed! (${vc}/${rv} votes needed)`); window.hideAllGame(); document.getElementById('finish-screen').classList.remove('hidden'); window.renderEliminatedList(); window.updateFinishScreen(); } return; } let cpid = window.vetoQueue[window.vetoVoterIndex], player = window.assignedList.find(p => p.playerId === cpid); if (!player || window.eliminatedPlayers.has(cpid)) { window.vetoVoterIndex++; window.showNextVetoDevicePass(); return; } document.getElementById('veto-pass-player').innerText = cpid; document.getElementById('veto-voting-screen').classList.remove('hidden'); document.getElementById('veto-options-screen').classList.add('hidden'); };
+    window.playerReceivedForVeto = function () { let cpid = window.vetoQueue[window.vetoVoterIndex], player = window.assignedList.find(p => p.playerId === cpid); document.getElementById('veto-voting-screen').classList.add('hidden'); document.getElementById('veto-options-screen').classList.remove('hidden'); document.getElementById('veto-options-player').innerText = cpid; let c = document.getElementById('veto-options-container'); c.innerHTML = ''; if (player && player.id === 'judge' && player.judgeEnforce && !window.judgeEnforcedSet.has(player.playerId)) { let jb = document.createElement('button'); jb.className = "w-full bg-purple-700 text-white py-5 rounded-xl font-black text-lg btn-animate"; jb.innerHTML = "⚖️ JUDGE ENFORCE VETO"; jb.onclick = (e) => { window.animateBtn(e.target); window.judgeEnforcedSet.add(player.playerId); window.vetoResults.push({ playerId: cpid, vote: 'Veto', enforced: true }); window.vetoVoterIndex++; window.hideAllGame(); document.getElementById('judge-enforced-screen').classList.remove('hidden'); }; c.appendChild(jb); } let vb = document.createElement('button'); vb.className = "w-full bg-purple-900/40 border-2 border-purple-500/50 p-5 rounded-xl font-black text-lg btn-animate"; vb.innerHTML = "✅ VOTE FOR VETO"; vb.onclick = (e) => { window.animateBtn(e.target); window.vetoResults.push({ playerId: cpid, vote: 'Veto' }); window.vetoVoterIndex++; document.getElementById('veto-options-screen').classList.add('hidden'); window.showNextVetoDevicePass(); }; c.appendChild(vb); let sk = document.createElement('button'); sk.className = "w-full bg-slate-800 p-5 rounded-xl font-bold text-lg btn-animate"; sk.innerHTML = "❌ SKIP"; sk.onclick = (e) => { window.animateBtn(e.target); window.vetoResults.push({ playerId: cpid, vote: 'Skip' }); window.vetoVoterIndex++; document.getElementById('veto-options-screen').classList.add('hidden'); window.showNextVetoDevicePass(); }; c.appendChild(sk); };
+    window.continueAfterJudgeEnforce = function () { window.hideAllGame(); if (window.vetoVoterIndex >= window.vetoQueue.length) { document.getElementById('timer-screen').classList.remove('hidden'); window.selectTimer(window.selectedTimerSeconds, document.querySelector('.timer-select-btn.active')); } else window.showNextVetoDevicePass(); };
+
+    // ==================== TIMER & VOTING ====================
+    window.selectTimer = function (s, be) { window.selectedTimerSeconds = s; document.querySelectorAll('.timer-select-btn').forEach(b => b.classList.remove('active')); if (be) be.classList.add('active'); document.getElementById('timer-display').innerText = `${Math.floor(s / 60).toString().padStart(2, '0')}:00`; if (window.timerInterval) clearInterval(window.timerInterval); let r = s; window.timerInterval = setInterval(() => { r--; if (r <= 0) { clearInterval(window.timerInterval); window.startVoting(); } let m = Math.floor(r / 60), sec = r % 60; document.getElementById('timer-display').innerText = `${m.toString().padStart(2, '0')}:${sec.toString().padStart(2, '0')}`; }, 1000); };
+    window.startVotingFromTimer = function () { if (window.timerInterval) clearInterval(window.timerInterval); window.startVoting(); };
+    window.startVoting = function () { window.hideAllGame(); document.getElementById('voting-screen').classList.remove('hidden'); document.getElementById('vote-error').classList.add('hidden'); if (!window.isRevoteMode) { window.votes = []; window.originalVotes = []; } window.currentVoterIndex = 0; window.renderVoterScreen(); };
+    window.renderVoterScreen = function () { let a = window.getActivePlayers(); if (window.currentVoterIndex >= a.length) { window.hideAllGame(); document.getElementById('voting-done').classList.remove('hidden'); return; } let p = a[window.currentVoterIndex]; document.getElementById('voter-num').innerText = p.playerId; let c = document.getElementById('voting-options'); c.innerHTML = ''; a.forEach(o => { if (o.playerId === p.playerId) return; let b = document.createElement('button'); b.className = "bg-slate-900 border border-slate-800 p-4 rounded-xl font-bold btn-animate"; b.innerText = `Player ${o.playerId}`; b.onclick = (e) => { window.animateBtn(e.target); window.handleVote(`Player ${o.playerId}`); }; c.appendChild(b); }); let sk = document.createElement('button'); sk.className = "col-span-2 bg-slate-800 p-4 rounded-xl font-bold btn-animate"; sk.innerText = "SKIP"; sk.onclick = (e) => { window.animateBtn(e.target); window.handleVote("Skip"); }; c.appendChild(sk); };
+    window.handleVote = function (target) { let a = window.getActivePlayers(), voter = a[window.currentVoterIndex], ed = document.getElementById('vote-error'); if (window.isRevoteMode) { let prev = window.originalVotes.find(v => v.voterId === voter.playerId); if (prev && prev.target !== target) { ed.classList.remove('hidden'); setTimeout(() => ed.classList.add('hidden'), 2000); return; } ed.classList.add('hidden'); } if ((voter.id === 'mayor' && voter.extra === 1) || (voter.id === 'judge' && voter.extra === 2)) window.showPowerModal(voter, target); else window.applyVote(voter, target, 1); };
+    window.showPowerModal = function (voter, target) { let m = document.getElementById('power-modal'), c = document.getElementById('power-buttons-container'); c.innerHTML = ''; document.getElementById('power-user-title').innerText = voter.name.toUpperCase() + "'S TURN"; document.getElementById('prev-vote-text').innerText = target; if (voter.id === 'judge') { let b2 = document.createElement('button'); b2.innerText = 'USE 2 VOTES'; b2.className = 'w-full bg-blue-600 text-white py-4 rounded-xl font-black btn-animate'; b2.onclick = () => { window.applyVote(voter, target, 2); m.classList.add('hidden'); }; let b3 = document.createElement('button'); b3.innerText = 'USE 3 VOTES'; b3.className = 'w-full bg-purple-600 text-white py-4 rounded-xl font-black btn-animate'; b3.onclick = () => { window.applyVote(voter, target, 3); m.classList.add('hidden'); }; let sk = document.createElement('button'); sk.innerText = "1 VOTE"; sk.className = 'w-full bg-slate-800 text-slate-400 py-3 rounded-xl font-bold btn-animate'; sk.onclick = () => { window.applyVote(voter, target, 1); m.classList.add('hidden'); }; c.appendChild(b2); c.appendChild(b3); c.appendChild(sk); } else { let b2 = document.createElement('button'); b2.innerText = 'USE 2 VOTES'; b2.className = 'w-full bg-blue-600 text-white py-4 rounded-xl font-black btn-animate'; b2.onclick = () => { window.applyVote(voter, target, 2); m.classList.add('hidden'); }; let sk = document.createElement('button'); sk.innerText = "1 VOTE"; sk.className = 'w-full bg-slate-800 text-slate-400 py-3 rounded-xl font-bold btn-animate'; sk.onclick = () => { window.applyVote(voter, target, 1); m.classList.add('hidden'); }; c.appendChild(b2); c.appendChild(sk); } m.classList.remove('hidden'); };
+    window.applyVote = function (voter, target, weight) { let ex = window.votes.find(v => v.voterId === voter.playerId); if (ex) ex.weight = weight; else window.votes.push({ voterId: voter.playerId, target, weight }); if (!window.isRevoteMode) { let orig = window.originalVotes.find(v => v.voterId === voter.playerId); if (orig) orig.weight = weight; else window.originalVotes.push({ voterId: voter.playerId, target, weight }); } window.currentVoterIndex++; window.renderVoterScreen(); };
+    window.showResults = function () { window.hideAllGame(); document.getElementById('results-screen').classList.remove('hidden'); let tally = {}; window.votes.forEach(v => { tally[v.target] = (tally[v.target] || 0) + v.weight; }); let sorted = Object.entries(tally).sort((a, b) => b[1] - a[1]), list = document.getElementById('results-list'); list.innerHTML = ''; sorted.forEach(([name, count]) => { let d = document.createElement('div'); d.className = "flex justify-between bg-slate-800/50 p-3 rounded-xl"; d.innerHTML = `<span class="font-bold">${name}</span><span class="bg-blue-600 px-3 py-1 rounded-lg font-black">${count} ${count === 1 ? 'vote' : 'votes'}</span>`; list.appendChild(d); }); let tv = sorted.length ? sorted[0][1] : 0, tc = sorted.filter(([n, c]) => c === tv && n.startsWith("Player ")).map(([n]) => parseInt(n.replace("Player ", ""))); let sd = document.getElementById('results-status'); if (tc.length > 1) sd.innerHTML = '<span class="text-yellow-400">⚠️ TIE - No elimination</span>'; else sd.innerHTML = '<span class="text-green-400">Player eliminated</span>'; document.getElementById('results-ok-btn').onclick = () => { if (tc.length === 1) { let eid = tc[0]; if (!isNaN(eid)) { window.eliminatedPlayers.add(eid); window.eliminationLog.push({ playerId: eid, method: 'vote' }); window.handleLoverElimination(eid, 'vote'); window.handleFeatureBondElimination(eid, 'vote'); } } window.votes = []; window.isRevoteMode = false; document.getElementById('revote-alert').classList.add('hidden'); document.getElementById('revote-btn').classList.remove('hidden'); window.hideAllGame(); document.getElementById('finish-screen').classList.remove('hidden'); window.renderEliminatedList(); window.updateFinishScreen(); }; };
+    window.prepRevote = function () { window.isRevoteMode = true; window.votes = []; document.getElementById('revote-alert').classList.remove('hidden'); document.getElementById('revote-btn').classList.add('hidden'); window.startVoting(); };
+
+    // ==================== INITIALIZATION ====================
+    document.addEventListener('DOMContentLoaded', function () {
+      console.log('Game initializing...');
+
+      const glc = document.getElementById('game-launch-card');
+      if (glc) {
+        glc.addEventListener('click', function (e) {
+          console.log('Launch card clicked');
+          window.openGameFromHome();
+        });
+        glc.style.cursor = 'pointer';
+      }
+
+      const sab = document.getElementById('start-assignment-btn');
+      if (sab) {
+        sab.addEventListener('click', function (e) {
+          console.log('Start assignment clicked');
+          window.assignRoles();
+        });
+      }
+
+      const ci = document.getElementById('custom-color');
+      const di = document.getElementById('custom-dullcolor');
+      const eci = document.getElementById('edit-role-color');
+      const edi = document.getElementById('edit-role-dullcolor');
+      if (ci) ci.addEventListener('input', window.updateDisplay);
+      if (di) di.addEventListener('input', window.updateDisplay);
+      if (eci) eci.addEventListener('input', window.updateEditDisplay);
+      if (edi) edi.addEventListener('input', window.updateEditDisplay);
+
+      window.renderRoleInputs();
+      window.renderSpecialRules();
+      window.renderFeatures();
+
+      console.log('Game initialized!');
+    });
+  </script>
+</body>
+
+</html>
